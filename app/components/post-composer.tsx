@@ -9,7 +9,7 @@ import styles from "../page.module.css";
 export type MemeImage = { id: string; image_url: string; description: string };
 export default function PostComposer({ images, pin, onPublished, onPickLocation }: { images: MemeImage[]; pin: MemoryPin | null; onPublished: () => void; onPickLocation: () => void; }) {
   const router = useRouter();
-  const selectedPin: MemoryPin = pin ?? { mapId: "columbia", x: 548, y: 587, location: "Lawn" };
+  const selectedPin: MemoryPin = pin ?? { mapId: "columbia", x: 530, y: 817, location: "Lawn" };
   const [image, setImage] = useState<MemeImage | undefined>(images[0]);
   const [mode, setMode] = useState<"browse" | "upload">("browse");
   const [situation, setSituation] = useState("");

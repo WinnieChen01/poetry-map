@@ -2,8 +2,7 @@
 //
 // The Manhattan overworld and the new neighborhoods are produced by
 // scripts/build-maps.mjs (lib/generated-maps.ts). The existing Columbia campus
-// map is reused verbatim: its PNG and hit regions are untouched, they are only
-// wrapped here so every map shares one rendering path.
+// map uses the original pixel style with north-up, plan-based building regions.
 import { campusBuildings } from "./campus-buildings.ts";
 import { generatedMaps, type MapRegion as GeneratedRegion } from "./generated-maps.ts";
 
@@ -11,6 +10,7 @@ export type MapRegion = {
   name: string;
   points: string;
   key?: string;
+  path?: string;
   goto?: string;
   kind?: "district" | "place";
 };
@@ -22,6 +22,7 @@ export type PixelMap = {
   height: number;
   image: string;
   regions: MapRegion[];
+  labels?: { text: string; x: number; y: number; rotate?: number }[];
 };
 
 export const OVERWORLD_ID = "manhattan";
@@ -29,16 +30,29 @@ export const OVERWORLD_ID = "manhattan";
 /** The map shown when the app or a picker opens without a known location. */
 export const DEFAULT_MAP_ID = "columbia";
 
-/** The Columbia map that already shipped, wrapped without modification. */
+/** North-up campus artwork and building outlines based on the supplied plan. */
 const columbia: PixelMap = {
   id: "columbia",
   label: "Morningside Heights",
   width: 1102,
   height: 1427,
-  image: "/maps/morningside-pixel-v2.png",
-  regions: campusBuildings.map(building => ({
+  image: "/maps/morningside-north-up-alternating.png",
+  labels: [
+    { text: "Riverside Park", x: 76, y: 660, rotate: -90 },
+    { text: "Morningside Park", x: 1040, y: 600, rotate: -90 },
+    { text: "Broadway", x: 381, y: 590, rotate: -90 },
+    { text: "Amsterdam Avenue", x: 724, y: 590, rotate: -90 },
+    { text: "W 120th St", x: 558, y: 294 },
+    { text: "W 116th St", x: 470, y: 727 },
+    { text: "W 114th St", x: 558, y: 954 },
+  ],
+  regions: campusBuildings.filter(building => ![
+    "Barnard College", "Broadway", "Amsterdam Avenue",
+    "120th Street", "116th Street", "114th Street",
+  ].includes(building.name)).map(building => ({
     name: building.name,
     points: building.points,
+    path: building.path,
     key: building.key,
     kind: "place",
   })),

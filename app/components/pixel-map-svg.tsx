@@ -27,16 +27,19 @@ export default function PixelMapSvg({ map, selected, ariaLabel, onHover, onLeave
       if (!matrix) return;
       const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
       const target = event.target as SVGElement;
-      onPin(point.x, point.y, target.closest("polygon")?.getAttribute("data-location") || "Campus grounds");
+      onPin(point.x, point.y, target.closest("[data-location]")?.getAttribute("data-location") || "Campus grounds");
     }}>
       <image href={map.image} width={map.width} height={map.height} />
       {map.regions.map(region => {
         const actionable = regionActionable(region);
+        const RegionShape = region.path ? "path" : "polygon";
         return (
-          <polygon
+          <RegionShape
             key={region.key ?? region.name}
             data-location={region.name}
-            points={region.points}
+            points={region.path ? undefined : region.points}
+            d={region.path}
+            fillRule="evenodd"
             className={`${styles.buildingOutline}${actionable ? "" : ` ${styles.buildingStatic}`}`}
             tabIndex={actionable ? 0 : undefined}
             role={actionable ? "button" : undefined}
@@ -47,7 +50,7 @@ export default function PixelMapSvg({ map, selected, ariaLabel, onHover, onLeave
             onFocus={actionable ? () => onHover(region.name) : undefined}
             onBlur={actionable ? onLeave : undefined}
             onClick={actionable ? () => { if (!onPin) onActivate(region); } : undefined}
-            onKeyDown={actionable ? (event: KeyboardEvent<SVGPolygonElement>) => {
+            onKeyDown={actionable ? (event: KeyboardEvent<SVGElement>) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
                 onActivate(region);
@@ -55,9 +58,13 @@ export default function PixelMapSvg({ map, selected, ariaLabel, onHover, onLeave
             } : undefined}
           >
             <title>{region.name}</title>
-          </polygon>
+          </RegionShape>
         );
       })}
+      {map.labels?.map(label => <text key={label.text} x={label.x} y={label.y}
+        transform={label.rotate ? `rotate(${label.rotate} ${label.x} ${label.y})` : undefined}
+        textAnchor="middle" pointerEvents="none" fill="#fff4c4" stroke="#123d32" strokeWidth="4"
+        paintOrder="stroke" fontFamily="monospace" fontSize="14" fontWeight="bold">{label.text}</text>)}
       {pin && pin.mapId === map.id && <g transform={`translate(${pin.x} ${pin.y})`} pointerEvents="none" aria-label="Memory pin">
         <path d="M0 0 L-12 -20 L-12 -38 L12 -38 L12 -20 Z" fill="#bd493b" stroke="#fff8dc" strokeWidth="4" />
         <rect x="-4" y="-31" width="8" height="8" fill="#fff8dc" />

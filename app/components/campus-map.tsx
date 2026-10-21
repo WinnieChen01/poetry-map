@@ -183,10 +183,10 @@ export default function CampusMap({ children, signedIn, images }: { children: Re
     {paper && <div className={styles.paperOverlay}>
       <button type="button" className={styles.paperClose} aria-label={locationPanel ? "Close location posts" : "Close trending"} onClick={() => setPaper(false)}>×</button>
       {locationPanel ? <LocationPosts key={locationPanel} location={locationPanel} onCreate={() => {
-        const region = map.id === OVERWORLD_ID ? map.regions.find(entry => entry.name === locationPanel) : undefined;
+        const region = map.regions.find(entry => entry.name === locationPanel);
         if (region) {
           const points = region.points.split(/\s+/).map(pair => pair.split(",").map(Number));
-          setPin({ mapId: "manhattan", location: region.name, x: points.reduce((sum, p) => sum + p[0], 0) / points.length, y: points.reduce((sum, p) => sum + p[1], 0) / points.length });
+          setPin({ mapId: map.id as MemoryPin["mapId"], location: region.name, x: points.reduce((sum, p) => sum + p[0], 0) / points.length, y: points.reduce((sum, p) => sum + p[1], 0) / points.length });
         } else setPin(null);
         setComposerVersion(value => value + 1); composer.current?.showModal();
       }} /> : children}
@@ -211,7 +211,7 @@ export default function CampusMap({ children, signedIn, images }: { children: Re
         previousLocation.current = selected;
         setPickingLocation(true); setPaper(false);
         composer.current?.close();
-        requestAnimationFrame(() => { const first = viewport.current?.querySelector<SVGPolygonElement>("polygon"); first?.focus({ preventScroll: true }); });
+        requestAnimationFrame(() => { const first = viewport.current?.querySelector<SVGElement>("[data-location]"); first?.focus({ preventScroll: true }); });
       }} onPublished={() => { composer.current?.close(); setHovered(""); setSelected(""); setPin(null); setLocationPanel(""); setPaper(true); }} />}
     </dialog>
   </>;
