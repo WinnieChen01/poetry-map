@@ -4,8 +4,8 @@
 // scripts/build-maps.mjs (lib/generated-maps.ts). The existing Columbia campus
 // map is reused verbatim: its PNG and hit regions are untouched, they are only
 // wrapped here so every map shares one rendering path.
-import { campusBuildings } from "./campus-buildings";
-import { generatedMaps, type MapRegion as GeneratedRegion } from "./generated-maps";
+import { campusBuildings } from "./campus-buildings.ts";
+import { generatedMaps, type MapRegion as GeneratedRegion } from "./generated-maps.ts";
 
 export type MapRegion = {
   name: string;
@@ -67,9 +67,8 @@ export function mapById(id: string): PixelMap {
   return BY_ID.get(id) ?? BY_ID.get(OVERWORLD_ID)!;
 }
 
-/** A post location is a leaf place on a local map. Overworld districts only
- *  navigate (or are decorative), they are not selectable locations. */
-const isLocationRegion = (region: MapRegion) => !region.goto && region.kind !== "district";
+/** Districts without a detailed map hold posts directly. */
+const isLocationRegion = (region: MapRegion) => !region.goto;
 
 export function isValidLocation(value: string): boolean {
   if (value === "") return true;

@@ -94,12 +94,12 @@ export default function CampusMap({ children, signedIn, images }: { children: Re
 
   function chooseLocation(name: string) {
     const region = map.regions.find(entry => entry.name === name);
-    // Districts navigate to a local map; only leaf places can hold a pin.
+    // Columbia opens its detailed map; other island districts hold posts directly.
     if (!region || region.goto) return;
     setSelected(name);
     if (pickingLocation) {
       const points = region.points.trim().split(/\s+/).map(pair => pair.split(",").map(Number));
-      setPin({ mapId: "columbia", location: name, x: points.reduce((sum, p) => sum + p[0], 0) / points.length, y: points.reduce((sum, p) => sum + p[1], 0) / points.length });
+      setPin({ mapId: map.id as MemoryPin["mapId"], location: name, x: points.reduce((sum, p) => sum + p[0], 0) / points.length, y: points.reduce((sum, p) => sum + p[1], 0) / points.length });
       setPickingLocation(false); setHovered("");
       composer.current?.showModal();
     } else {
@@ -109,7 +109,7 @@ export default function CampusMap({ children, signedIn, images }: { children: Re
   function activateRegion(region: MapRegion) {
     if (moved.current) return;
     if (region.goto) {
-      // Only Columbia has a detailed map so far; the island is an overview.
+      // Keep Columbia navigation; other districts are selected directly.
       if (region.goto === "columbia") { setMapId("columbia"); setSelected(""); setHovered(""); }
       return;
     }
@@ -167,14 +167,13 @@ export default function CampusMap({ children, signedIn, images }: { children: Re
             setPin({ mapId: "columbia", x, y, location });
             setSelected(location); setHovered(""); setPickingLocation(false); composer.current?.showModal();
           } : undefined}
-          regionActionable={region => map.id !== OVERWORLD_ID || region.goto === "columbia"}
           onHover={setHovered} onLeave={() => setHovered("")} onActivate={activateRegion} />
       </div>
     </div>
-    {!paper && (hovered || pickingLocation) && <div className={styles.locationHint} role="status">{hovered || (map.id === OVERWORLD_ID ? "Tap Columbia to open its detailed map" : `Tap the ${map.label} map to drop a pin`)}</div>}
+    {!paper && (hovered || pickingLocation) && <div className={styles.locationHint} role="status">{hovered || (map.id === OVERWORLD_ID ? "Tap a district to add a post, or Columbia to choose a building" : `Tap the ${map.label} map to drop a pin`)}</div>}
     {pickingLocation && <div className={styles.locationPickerBar}>
       {map.id === OVERWORLD_ID
-        ? <span>Tap the green Columbia area to open its detailed map, then drop the pin.</span>
+        ? <span>Tap a district to post there, or Columbia to choose a building.</span>
         : <label>Or choose a building<select value="" onChange={event => { if (event.target.value) chooseLocation(event.target.value); }}>
             <option value="">{`Select a place in ${map.label}`}</option>
             {names.map(name => <option key={name}>{name}</option>)}
@@ -184,7 +183,12 @@ export default function CampusMap({ children, signedIn, images }: { children: Re
     {paper && <div className={styles.paperOverlay}>
       <button type="button" className={styles.paperClose} aria-label={locationPanel ? "Close location posts" : "Close trending"} onClick={() => setPaper(false)}>×</button>
       {locationPanel ? <LocationPosts key={locationPanel} location={locationPanel} onCreate={() => {
-        setPin(null); setComposerVersion(value => value + 1); composer.current?.showModal();
+        const region = map.id === OVERWORLD_ID ? map.regions.find(entry => entry.name === locationPanel) : undefined;
+        if (region) {
+          const points = region.points.split(/\s+/).map(pair => pair.split(",").map(Number));
+          setPin({ mapId: "manhattan", location: region.name, x: points.reduce((sum, p) => sum + p[0], 0) / points.length, y: points.reduce((sum, p) => sum + p[1], 0) / points.length });
+        } else setPin(null);
+        setComposerVersion(value => value + 1); composer.current?.showModal();
       }} /> : children}
     </div>}
     <div className={styles.mapControls} aria-label="Map controls">
