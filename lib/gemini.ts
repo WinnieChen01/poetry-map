@@ -1,4 +1,4 @@
-import { generationWithRetry } from "@/lib/generation-retry";
+import { generationWithRetry } from "./generation-retry.ts";
 
 // Try the configured model first, then fall back. Overload (503) and per-model
 // quota (429) affect a single model, so another model can still serve the request.

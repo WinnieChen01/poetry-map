@@ -1,4 +1,7 @@
 import sharp from "sharp";
+import { after } from "next/server";
+import { imageSourceHash } from "@/lib/image-source";
+import { completeImageDescription } from "@/lib/image-description";
 import { createAuthClient } from "@/lib/supabase/server";
 import { imageType } from "@/lib/profile-validation";
 import { reply } from "@/lib/mutation";
@@ -54,17 +57,37 @@ async function uploadImage(request: Request) {
       normalized = await sharp(bytes, { limitInputPixels: 25000000, failOn: "warning" }).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 85 }).toBuffer();
     } catch { return reply({ error: "This image couldn’t be opened. Try a smaller JPG, PNG, or WebP." }, 400); }
     if (normalized.byteLength > 2 * 1024 * 1024) return reply({ error: "This image is too large after processing. Choose a smaller image." }, 400);
-    // Uploads must not wait for an AI provider. Poetry reads the image itself.
-    if (!descriptionText) descriptionText = "Uploaded photo";
-    const path = `${user.id}/${crypto.randomUUID()}.webp`;
-    const { error: uploadError } = await db.storage.from("meme-images").upload(path, normalized, { contentType: "image/webp", upsert: false });
-    if (uploadError) return reply({ error: "Upload unavailable. Please check image storage permissions." }, 503);
-    const { data: { publicUrl } } = db.storage.from("meme-images").getPublicUrl(path);
-    const { data, error } = await db.from("images").insert({ image_url: publicUrl, description: descriptionText, user_id: user.id, storage_path: path }).select("id,image_url,description").single();
-    if (error) {
-      await db.storage.from("meme-images").remove([path]);
-      return reply({ error: "Couldn’t save this image. Please check image library permissions." }, 503);
+    // The response never waits for AI. Re-uploading exact content reuses its ID.
+    const sourceHash = imageSourceHash(normalized);
+    async function existingImage() {
+      return db.from("images").select("id,image_url,description")
+        .eq("user_id", user!.id).eq("source_hash", sourceHash).maybeSingle();
     }
+    const existing = await existingImage();
+    if (existing.error) return reply({ error: "Couldn’t check the image source. Please retry." }, 503);
+    if (existing.data) {
+      const photo = existing.data;
+      after(() => completeImageDescription(db, photo, user.id));
+      return reply({ image: photo });
+    }
+    if (!descriptionText) descriptionText = "Uploaded photo";
+    const path = `${user.id}/${sourceHash}.webp`;
+    const { error: uploadError } = await db.storage.from("meme-images").upload(path, normalized, { contentType: "image/webp", upsert: false });
+    if (uploadError && String(uploadError.statusCode) !== "409" && uploadError.message !== "The resource already exists") return reply({ error: "Upload unavailable. Please check image storage permissions." }, 503);
+    const { data: { publicUrl } } = db.storage.from("meme-images").getPublicUrl(path);
+    const { data, error } = await db.from("images").insert({ image_url: publicUrl, description: descriptionText, user_id: user.id, storage_path: path, source_hash: sourceHash }).select("id,image_url,description").single();
+    if (error) {
+      // A concurrent upload may have inserted the same content first.
+      const winner = await existingImage();
+      if (winner.data) {
+        const photo = winner.data;
+        after(() => completeImageDescription(db, photo, user.id));
+        return reply({ image: photo });
+      }
+      // Keep a source file if another request may still be registering it.
+      return reply({ error: "Couldn’t save this image. Please retry the upload." }, 503);
+    }
+    after(() => completeImageDescription(db, data, user.id));
     return reply({ image: data });
   } catch { return reply({ error: "Couldn’t read the upload. Please try again." }, 400); }
 }
