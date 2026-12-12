@@ -26,17 +26,18 @@ function messageForStatus(status?: number) {
 }
 
 /** Calls Gemini with the configured model fallback and returns the plain text answer. */
-export async function geminiText(parts: Part[], maxOutputTokens = 2048): Promise<GeminiOutcome> {
+export async function geminiText(parts: Part[], maxOutputTokens = 2048, signal?: AbortSignal): Promise<GeminiOutcome> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return { error: "AI generation isn’t configured yet. Please try again later.", status: 503 };
   let response: Response | undefined;
   for (const model of geminiModels()) {
+    signal?.throwIfAborted();
     try {
       const attempt = await generationWithRetry(() => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ contents: [{ parts }], generationConfig: { maxOutputTokens, ...(model.startsWith("gemini-3.") ? { thinkingConfig: { thinkingLevel: "low" } } : {}) } }),
-        signal: AbortSignal.timeout(60000), cache: "no-store",
-      }));
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(60000)]) : AbortSignal.timeout(60000), cache: "no-store",
+      }), undefined, signal);
       response = attempt;
       if (attempt.ok) break;
       // Log status only: provider responses can contain sensitive configuration.
@@ -44,12 +45,14 @@ export async function geminiText(parts: Part[], maxOutputTokens = 2048): Promise
       if (![404, 429, 503].includes(attempt.status)) break;
       await attempt.body?.cancel();
     } catch {
+      signal?.throwIfAborted();
       console.error("Gemini request errored", { model });
       response = undefined;
     }
   }
   if (!response?.ok) return { error: messageForStatus(response?.status), status: 503 };
   const result = await response.json();
+  signal?.throwIfAborted();
   const candidate = result.candidates?.[0];
   const text = candidate?.content?.parts?.filter((part: { thought?: boolean }) => !part.thought).map((part: { text?: string }) => part.text || "").join("").trim();
   if (candidate?.finishReason !== "STOP" || !text) return { error: "No usable text was generated.", status: 422 };

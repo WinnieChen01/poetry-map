@@ -41,15 +41,13 @@ export default async function PostsPage() {
     if (!hasCompleteName(profile)) redirect("/profile");
   }
 
-  const { data: images, error: imagesError } = await supabase.from("images").select("id,image_url,description");
-  if (imagesError) throw new Error("Unable to load images.");
   const { data: votes } = user ? await auth.from("votes").select("post_id,value").eq("user_id", user.id) : { data: [] };
   const myVotes = Object.fromEntries((votes ?? []).map(vote => [vote.post_id, vote.value])) as Record<string, number>;
 
   return (
     <main className={`${styles.page} ${styles.mapPage}`}>
       <AccountHeader home />
-      <CampusMap signedIn={!!user} images={images ?? []}>
+      <CampusMap signedIn={!!user}>
         <section className={styles.newspaper} aria-label="Memory diary feed">
           <PostFeed posts={posts} signedIn={!!user} votes={myVotes} />
         </section>

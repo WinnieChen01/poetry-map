@@ -5,7 +5,7 @@ import Link from "next/link";
 import { mapTime } from "@/lib/map-time";
 import type { MemoryPin } from "@/lib/memory-pin";
 import LocationPosts from "./location-posts";
-import PostComposer, { type MemeImage } from "./post-composer";
+import PostComposer from "./post-composer";
 import PixelMapSvg from "./pixel-map-svg";
 import styles from "../page.module.css";
 
@@ -13,7 +13,7 @@ import { DEFAULT_MAP_ID, OVERWORLD_ID, mapById, type MapRegion } from "@/lib/map
 
 type Point = { x: number; y: number };
 
-export default function CampusMap({ children, signedIn, images }: { children: ReactNode; signedIn: boolean; images: MemeImage[] }) {
+export default function CampusMap({ children, signedIn }: { children: ReactNode; signedIn: boolean }) {
   const [localTime, setLocalTime] = useState<ReturnType<typeof mapTime> | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -207,7 +207,7 @@ export default function CampusMap({ children, signedIn, images }: { children: Re
     <dialog ref={composer} className={styles.composeDialog}>
       <button type="button" className={styles.composeClose} aria-label="Close new post" onClick={() => composer.current?.close()}>×</button>
       <h2>new memory</h2>
-      {!signedIn ? <Link href="/login" className={styles.authButton}>Sign in to create</Link> : <PostComposer key={composerVersion} images={images} pin={pin} onPickLocation={() => {
+      {!signedIn ? <Link href="/login" className={styles.authButton}>Sign in to create</Link> : <PostComposer key={composerVersion} pin={pin} onPickLocation={() => {
         previousLocation.current = selected;
         setPickingLocation(true); setPaper(false);
         composer.current?.close();

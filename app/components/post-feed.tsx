@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import MemoryCard from "./memory-card";
+import FeedPoem from "./feed-poem";
 import VoteButtons from "./vote-buttons";
 import styles from "../page.module.css";
 
@@ -36,7 +37,7 @@ export default function PostFeed({ posts, signedIn, votes }: { posts: FeedPost[]
           <li key={post.id}>
             <MemoryCard createdAt={post.created_at}>
               <div className={styles.cardText}>
-                <h2 className={styles.poemText}>{post.caption}</h2>
+                <FeedPoem caption={post.caption} />
                 {post.generation_id && <small>AI-assisted{post.location ? ` · ${post.location}` : ""}</small>}
               </div>
               {post.images ? (
