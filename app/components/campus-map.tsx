@@ -207,7 +207,10 @@ export default function CampusMap({ children, signedIn }: { children: ReactNode;
     <dialog ref={composer} className={styles.composeDialog}>
       <button type="button" className={styles.composeClose} aria-label="Close new post" onClick={() => composer.current?.close()}>×</button>
       <h2>new memory</h2>
-      {!signedIn ? <Link href="/login" className={styles.authButton}>Sign in to create</Link> : <PostComposer key={composerVersion} pin={pin} onPickLocation={() => {
+      {!signedIn ? <Link href="/login" className={styles.authButton}>Sign in to create</Link> : <PostComposer key={composerVersion} pin={pin} onDiscard={() => {
+        composer.current?.close(); setComposerVersion(value => value + 1);
+        setPin(null); setSelected(""); setHovered(""); setPickingLocation(false);
+      }} onPickLocation={() => {
         previousLocation.current = selected;
         setPickingLocation(true); setPaper(false);
         composer.current?.close();

@@ -949,3 +949,7 @@
 .toneHeader > span { font-weight: 700; }
 .toneHeader small { color: #414f35; font-size: 12px; }
 .toneHint { margin: 0; color: #414f35; font-size: 12px; line-height: 1.5; }
+
+.discardPost { display: block; margin: 16px auto 0; padding: 6px 10px; border: 0; background: transparent; color: #68483b; font: bold 12px 'Courier New', monospace; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.discardPost:hover:not(:disabled) { color: #442b22; }
+.discardPost:disabled { opacity: .5; cursor: wait; }

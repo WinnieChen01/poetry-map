@@ -8,7 +8,7 @@ import { normalizePoem, refinementOptions, type Refinement } from "@/lib/poetry"
 import styles from "../page.module.css";
 export type MemeImage = { id: string; image_url: string; description: string };
 type PoemDraft = { id: string; caption: string; tone: Refinement | "" };
-export default function PostComposer({ pin, onPublished, onPickLocation }: { pin: MemoryPin | null; onPublished: () => void; onPickLocation: () => void; }) {
+export default function PostComposer({ pin, onPublished, onPickLocation, onDiscard }: { pin: MemoryPin | null; onPublished: () => void; onPickLocation: () => void; onDiscard: () => void; }) {
   const router = useRouter();
   const selectedPin: MemoryPin = pin ?? { mapId: "columbia", x: 530, y: 817, location: "Lawn" };
   const [image, setImage] = useState<MemeImage | undefined>();
@@ -86,7 +86,7 @@ export default function PostComposer({ pin, onPublished, onPickLocation }: { pin
   // Use the same plain tone labels before and after generation.
   const toneLabel = (option: string) => { const word = option.replace(/^More\s+/i, ""); return word.charAt(0).toUpperCase() + word.slice(1); };
   return <form onSubmit={event => { event.preventDefault(); void (draft ? save() : generate(tone)); }}>
-    <fieldset disabled={!!busy || !!draft} className={styles.composerFields}>
+    <fieldset disabled={!!busy} className={styles.composerFields}>
       {!draft && <ImagePicker selected={image} onSelect={setImage} onBusy={setUploading} />}
       <label>What stands out to you in this moment? (optional)<textarea value={situation} onChange={event => setSituation(event.target.value)} maxLength={500} rows={3} placeholder="The late sunlight turned the windows gold. I stopped for a moment on my way home." /></label>
 
@@ -130,5 +130,6 @@ export default function PostComposer({ pin, onPublished, onPickLocation }: { pin
     <div className={`${styles.composerActions} ${draft ? styles.saveMemoryStep : ""}`}>
       <button className={styles.authButton} disabled={!!busy || uploading || !image} type="submit">{busy || (draft ? "Save memory" : "Generate poem")}</button>
     </div>
+    <button className={styles.discardPost} type="button" disabled={!!busy || uploading} onClick={onDiscard}>Discard post</button>
   </form>;
 }
